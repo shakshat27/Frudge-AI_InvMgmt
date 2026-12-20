@@ -7,3 +7,8 @@ fruit.js
 uploads/
 __pycache__/
 .env
+/data/
+.venv/
+*.egg-info/
+.pytest_cache/
+*.sqlite

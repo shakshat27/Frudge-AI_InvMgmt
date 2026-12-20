@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Frudge</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Frudge</h1>
+      <p class="muted">What's in the fridge, what goes off first, what to cook, what to buy.</p>
+    </div>
+    <span id="provider" class="badge">…</span>
+  </header>
+
+  <main class="grid">
+    <section class="card" id="scan">
+      <h2>Scan</h2>
+      <div class="row">
+        <label>Where
+          <select id="location">
+            <option value="fridge">Fridge</option>
+            <option value="counter">Counter / fruit basket</option>
+          </select>
+        </label>
+        <button id="cameraBtn" class="btn">Start camera</button>
+        <label class="btn file">Upload photos<input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden /></label>
+      </div>
+      <video id="video" autoplay playsinline muted hidden></video>
+      <div class="row" id="cameraRow" hidden>
+        <button id="snapBtn" class="btn">Take photo</button>
+        <span class="muted small">Up to 3 photos per scan; take one per shelf.</span>
+      </div>
+      <div id="shots" class="shots"></div>
+      <div class="row">
+        <button id="scanBtn" class="btn primary" disabled>Scan photos</button>
+        <button id="clearBtn" class="btn" disabled>Clear</button>
+        <span id="scanStatus" class="muted small" role="status"></span>
+      </div>
+      <ul id="scanEvents" class="events"></ul>
+    </section>
+
+    <section class="card" id="soon">
+      <h2>Use soon</h2>
+      <ul id="soonList" class="list"></ul>
+    </section>
+
+    <section class="card wide" id="inventory">
+      <div class="row between">
+        <h2>Inventory</h2>
+        <form id="addForm" class="row">
+          <input name="name" placeholder="Add by hand, e.g. paneer" maxlength="80" required />
+          <input name="quantity" type="number" min="0.5" max="500" step="0.5" value="1" required class="num" />
+          <button class="btn">Add</button>
+        </form>
+      </div>
+      <table>
+        <thead><tr><th>Item</th><th>Where</th><th class="r">Qty</th><th>Freshness</th><th>Stage</th><th></th></tr></thead>
+        <tbody id="invBody"></tbody>
+      </table>
+      <p id="invEmpty" class="muted" hidden>Nothing tracked yet. Scan a shelf or add an item.</p>
+    </section>
+
+    <section class="card" id="recipes">
+      <h2>Cook next</h2>
+      <p class="muted small">Ranked so the food that goes off first gets used first.</p>
+      <ul id="recipeList" class="list"></ul>
+    </section>
+
+    <section class="card" id="shopping">
+      <h2>Shopping list</h2>
+      <ul id="shopList" class="list"></ul>
+      <details>
+        <summary>Usual stock (par levels)</summary>
+        <p class="muted small">One per line: <code>milk 1</code>, <code>eggs 6</code>. Anything below this goes on the list.</p>
+        <textarea id="parText" rows="5"></textarea>
+        <button id="parSave" class="btn">Save</button>
+      </details>
+    </section>
+
+    <section class="card wide" id="activity">
+      <h2>Activity</h2>
+      <ul id="eventList" class="events"></ul>
+    </section>
+  </main>
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>

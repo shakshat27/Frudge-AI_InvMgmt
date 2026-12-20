@@ -1,0 +1,125 @@
+{
+  "about": "Rough shelf-life defaults in days for whole, uncut produce and common fridge items, by where they are kept. They are typical household ranges (midpoints), not food-safety guidance, and every item's expiry can be corrected in the app. 'null' means the food is not normally kept there. 'ripens' marks fruit that keeps ripening after purchase, so its ripeness stage changes how long it has left.",
+  "foods": [
+    {"name": "apple", "aliases": [ "apples", "green apple", "red apple" ], "category": "fruit", "shelf_days": { "counter": 7, "fridge": 30},
+      "ripens": false
+    },
+    {"name": "banana", "aliases": [ "bananas" ], "category": "fruit", "shelf_days": { "counter": 5, "fridge": 7},
+      "ripens": true
+    },
+    {"name": "orange", "aliases": [ "oranges", "mandarin", "tangerine", "clementine" ], "category": "fruit", "shelf_days": { "counter": 7, "fridge": 21},
+      "ripens": false
+    },
+    {"name": "lemon", "aliases": [ "lemons", "lime", "limes" ], "category": "fruit", "shelf_days": { "counter": 7, "fridge": 21},
+      "ripens": false
+    },
+    {"name": "grapes", "aliases": [ "grape", "bunch of grapes" ], "category": "fruit", "shelf_days": { "counter": 2, "fridge": 7},
+      "ripens": false
+    },
+    {"name": "strawberry", "aliases": [ "strawberries" ], "category": "fruit", "shelf_days": { "counter": 1, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "mango", "aliases": [ "mangoes", "mangos" ], "category": "fruit", "shelf_days": { "counter": 5, "fridge": 7},
+      "ripens": true
+    },
+    {"name": "pear", "aliases": [ "pears" ], "category": "fruit", "shelf_days": { "counter": 5, "fridge": 10},
+      "ripens": true
+    },
+    {"name": "kiwi", "aliases": [ "kiwis", "kiwifruit" ], "category": "fruit", "shelf_days": { "counter": 5, "fridge": 21},
+      "ripens": true
+    },
+    {"name": "pomegranate", "aliases": [ "pomegranates" ], "category": "fruit", "shelf_days": { "counter": 14, "fridge": 45},
+      "ripens": false
+    },
+    {"name": "papaya", "aliases": [ "papayas" ], "category": "fruit", "shelf_days": { "counter": 4, "fridge": 7},
+      "ripens": true
+    },
+    {"name": "pineapple", "aliases": [ "pineapples" ], "category": "fruit", "shelf_days": { "counter": 2, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "watermelon", "aliases": [ "watermelons" ], "category": "fruit", "shelf_days": { "counter": 7, "fridge": 14},
+      "ripens": false
+    },
+    {"name": "avocado", "aliases": [ "avocados" ], "category": "fruit", "shelf_days": { "counter": 4, "fridge": 7},
+      "ripens": true
+    },
+    {"name": "tomato", "aliases": [ "tomatoes", "cherry tomatoes" ], "category": "vegetable", "shelf_days": { "counter": 5, "fridge": 10},
+      "ripens": true
+    },
+    {"name": "potato", "aliases": [ "potatoes" ], "category": "vegetable", "shelf_days": { "counter": 21, "fridge": null},
+      "ripens": false
+    },
+    {"name": "onion", "aliases": [ "onions", "red onion" ], "category": "vegetable", "shelf_days": { "counter": 30, "fridge": 60},
+      "ripens": false
+    },
+    {"name": "garlic", "aliases": [ "garlic bulb" ], "category": "vegetable", "shelf_days": { "counter": 60, "fridge": null},
+      "ripens": false
+    },
+    {"name": "ginger", "aliases": [ "ginger root" ], "category": "vegetable", "shelf_days": { "counter": 7, "fridge": 21},
+      "ripens": false
+    },
+    {"name": "carrot", "aliases": [ "carrots" ], "category": "vegetable", "shelf_days": { "counter": 3, "fridge": 21},
+      "ripens": false
+    },
+    {"name": "cucumber", "aliases": [ "cucumbers" ], "category": "vegetable", "shelf_days": { "counter": 3, "fridge": 7},
+      "ripens": false
+    },
+    {"name": "bell pepper", "aliases": [ "bell peppers", "capsicum", "red pepper", "green pepper" ], "category": "vegetable", "shelf_days": { "counter": 3, "fridge": 10},
+      "ripens": false
+    },
+    {"name": "spinach", "aliases": [ "baby spinach", "palak" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "lettuce", "aliases": [ "iceberg lettuce", "romaine" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 7},
+      "ripens": false
+    },
+    {"name": "broccoli", "aliases": [], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "cauliflower", "aliases": [], "category": "vegetable", "shelf_days": { "counter": 2, "fridge": 7},
+      "ripens": false
+    },
+    {"name": "coriander", "aliases": [ "cilantro", "dhania" ], "category": "herb", "shelf_days": { "counter": 1, "fridge": 7},
+      "ripens": false
+    },
+    {"name": "mint", "aliases": [ "mint leaves", "pudina" ], "category": "herb", "shelf_days": { "counter": 1, "fridge": 7},
+      "ripens": false
+    },
+    {"name": "green chilli", "aliases": [ "green chillies", "green chili", "chilli", "chillies" ], "category": "vegetable", "shelf_days": { "counter": 3, "fridge": 14},
+      "ripens": false
+    },
+    {"name": "milk", "aliases": [ "milk carton", "milk bottle" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "yogurt", "aliases": [ "yoghurt", "curd", "dahi" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 10},
+      "ripens": false
+    },
+    {"name": "cheese", "aliases": [ "cheese slices", "cheddar", "cheese block" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 21},
+      "ripens": false
+    },
+    {"name": "paneer", "aliases": [ "cottage cheese" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "butter", "aliases": [], "category": "dairy", "shelf_days": { "counter": 2, "fridge": 30},
+      "ripens": false
+    },
+    {"name": "egg", "aliases": [ "eggs" ], "category": "protein", "shelf_days": { "counter": 7, "fridge": 28},
+      "ripens": false
+    },
+    {"name": "bread", "aliases": [ "loaf", "bread loaf", "sliced bread" ], "category": "bakery", "shelf_days": { "counter": 4, "fridge": 7},
+      "ripens": false
+    },
+    {"name": "tofu", "aliases": [], "category": "protein", "shelf_days": { "counter": null, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "chicken", "aliases": [ "chicken breast", "raw chicken" ], "category": "protein", "shelf_days": { "counter": null, "fridge": 2},
+      "ripens": false
+    },
+    {"name": "mushroom", "aliases": [ "mushrooms", "button mushrooms" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 6},
+      "ripens": false
+    },
+    {"name": "corn", "aliases": [ "sweet corn", "corn cob" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 3},
+      "ripens": false
+    }
+  ]
+}

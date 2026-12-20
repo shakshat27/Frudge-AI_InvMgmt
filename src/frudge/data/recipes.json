@@ -1,0 +1,30 @@
+{
+  "about": "A small built-in recipe list so suggestions work offline and cost nothing. 'needs' are the fresh ingredients Frudge tracks; pantry staples (salt, oil, sugar, flour, rice, spices) are assumed.",
+  "recipes": [
+    {"name": "Banana smoothie", "needs": ["banana", "milk"], "optional": ["yogurt", "strawberry", "mango"], "minutes": 5, "steps": "Blend bananas with cold milk; add yogurt or other fruit if you have it."},
+    {"name": "Banana bread", "needs": ["banana", "egg", "butter"], "optional": [], "minutes": 70, "steps": "Mash overripe bananas, mix with melted butter, egg, sugar and flour, bake at 175 °C for about an hour."},
+    {"name": "Fruit chaat", "needs": ["apple", "banana"], "optional": ["orange", "pomegranate", "papaya", "grapes", "kiwi", "lemon"], "minutes": 10, "steps": "Dice the fruit, toss with lemon juice, chaat masala and a pinch of salt."},
+    {"name": "Fruit salad with yogurt", "needs": ["yogurt"], "optional": ["apple", "banana", "grapes", "strawberry", "mango", "kiwi", "pomegranate"], "min_optional": 2, "minutes": 10, "steps": "Chop whatever fruit you have and fold it into chilled yogurt."},
+    {"name": "Mango lassi", "needs": ["mango", "yogurt"], "optional": ["milk"], "minutes": 5, "steps": "Blend mango pulp with yogurt, a little milk and sugar."},
+    {"name": "Masala omelette", "needs": ["egg", "onion"], "optional": ["tomato", "green chilli", "coriander"], "minutes": 10, "steps": "Beat eggs with chopped onion, tomato, chilli and coriander; cook in a hot pan."},
+    {"name": "Tomato cheese omelette", "needs": ["egg", "tomato", "cheese"], "optional": ["onion"], "minutes": 10, "steps": "Cook beaten eggs, top with sliced tomato and cheese, fold when set."},
+    {"name": "Egg bhurji", "needs": ["egg", "onion", "tomato"], "optional": ["green chilli", "coriander"], "minutes": 15, "steps": "Sauté onion and tomato with spices, add eggs and scramble."},
+    {"name": "Cheese toast", "needs": ["bread", "cheese"], "optional": ["tomato", "butter"], "minutes": 8, "steps": "Butter bread, layer cheese and tomato, toast until melted."},
+    {"name": "French toast", "needs": ["bread", "egg", "milk"], "optional": ["butter", "banana"], "minutes": 15, "steps": "Dip bread in egg beaten with milk, fry in butter, top with sliced banana."},
+    {"name": "Paneer bhurji", "needs": ["paneer", "onion", "tomato"], "optional": ["bell pepper", "green chilli", "coriander"], "minutes": 15, "steps": "Sauté onion, tomato and peppers, crumble in paneer, season."},
+    {"name": "Palak paneer", "needs": ["spinach", "paneer", "onion"], "optional": ["tomato", "garlic", "ginger"], "minutes": 35, "steps": "Blanch and purée spinach, cook with onion-ginger-garlic masala, add paneer cubes."},
+    {"name": "Aloo sabzi", "needs": ["potato", "onion"], "optional": ["tomato", "green chilli", "coriander"], "minutes": 25, "steps": "Cook diced potato with onion, tomato and spices until tender."},
+    {"name": "Vegetable stir-fry", "needs": ["bell pepper", "carrot"], "optional": ["broccoli", "mushroom", "onion", "garlic", "tofu"], "minutes": 15, "steps": "Stir-fry sliced vegetables on high heat with garlic and soy sauce."},
+    {"name": "Tomato soup", "needs": ["tomato", "onion"], "optional": ["garlic", "butter", "carrot"], "minutes": 30, "steps": "Simmer tomatoes with onion and garlic, blend, finish with butter."},
+    {"name": "Cucumber raita", "needs": ["cucumber", "yogurt"], "optional": ["mint", "coriander"], "minutes": 5, "steps": "Grate cucumber into whisked yogurt, season with roasted cumin and salt."},
+    {"name": "Kachumber salad", "needs": ["cucumber", "tomato", "onion"], "optional": ["lemon", "coriander", "green chilli"], "minutes": 10, "steps": "Dice everything small, dress with lemon juice and salt."},
+    {"name": "Garden salad", "needs": ["lettuce", "cucumber"], "optional": ["tomato", "carrot", "bell pepper", "cheese"], "minutes": 10, "steps": "Toss greens and chopped vegetables with oil, lemon and pepper."},
+    {"name": "Guacamole", "needs": ["avocado", "lemon"], "optional": ["onion", "tomato", "coriander", "green chilli"], "minutes": 10, "steps": "Mash avocado with lime or lemon juice, fold in onion, tomato and coriander."},
+    {"name": "Mushroom omelette", "needs": ["egg", "mushroom"], "optional": ["cheese", "onion"], "minutes": 12, "steps": "Sauté mushrooms, pour over beaten eggs, add cheese and fold."},
+    {"name": "Corn chaat", "needs": ["corn"], "optional": ["onion", "tomato", "lemon", "coriander"], "min_optional": 2, "minutes": 10, "steps": "Boil corn kernels, toss with chopped onion, tomato, lemon and chaat masala."},
+    {"name": "Stewed apples", "needs": ["apple"], "optional": ["butter", "pear"], "minutes": 20, "steps": "Simmer sliced apples with butter, sugar and cinnamon until soft."},
+    {"name": "Strawberry yogurt parfait", "needs": ["strawberry", "yogurt"], "optional": ["banana"], "minutes": 5, "steps": "Layer yogurt, sliced strawberries and granola."},
+    {"name": "Chicken curry", "needs": ["chicken", "onion", "tomato"], "optional": ["garlic", "ginger", "yogurt", "coriander"], "minutes": 45, "steps": "Brown onion with ginger-garlic, add tomato and spices, cook chicken in the masala."},
+    {"name": "Lemonade", "needs": ["lemon"], "optional": ["mint"], "minutes": 5, "steps": "Squeeze lemons into cold water with sugar and a pinch of salt; add mint."}
+  ]
+}
