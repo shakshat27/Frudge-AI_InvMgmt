@@ -62,11 +62,11 @@ def recipes() -> list[Recipe]:
 def suggest(items: list[Item], now: datetime, limit: int = 6) -> list[dict]:
     """Recipes you can make now (or with one thing missing), ranked so food that
     expires soonest gets used first. Expired food is never suggested."""
-    stock = {
-        k: min(days_left(i, now) for i in group)
-        for k, group in in_stock(items).items()
-        if any(freshness(i, now) != "expired" for i in group)
-    }
+    stock: dict[str, float] = {}
+    for k, group in in_stock(items).items():
+        usable = [days_left(i, now) for i in group if freshness(i, now) != "expired"]
+        if usable:
+            stock[k] = min(usable)
     ranked = []
     for r in recipes():
         have = [n for n in r.needs if n in stock]
@@ -109,7 +109,7 @@ def shopping_list(items: list[Item], par: dict[str, float], now: datetime, searc
                     "par": target,
                     "buy": round(target - fresh_qty, 2),
                     "reason": "out of stock" if not group else ("expired" if fresh_qty == 0 else "below par"),
-                    "url": search_url.format(query=quote_plus(key)) if search_url else None,
+                    "url": search_url.replace("{query}", quote_plus(key)) if search_url else None,
                 }
             )
     return out

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import struct
 from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -40,6 +41,7 @@ def normalise(data: bytes) -> tuple[bytes, str]:
             img.save(out, "JPEG", quality=85)
     except ImageRejected:
         raise
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
+    # Pillow reports damaged files with any of these, depending on the format and the damage.
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, struct.error, Image.DecompressionBombError) as e:
         raise ImageRejected("Not a readable image") from e
     return out.getvalue(), hashlib.sha256(data).hexdigest()

@@ -1,9 +1,12 @@
-from frudge.evaluate import ALIAS_CASES, run
+import pytest
+
+from frudge.evaluate import ALIAS_CASES, REGIMES, run
 from frudge.foods import lookup
 
 
-def test_reconciliation_beats_latest_scan_on_presence_and_counts():
-    r = run(households=10, scans=20)
+@pytest.mark.parametrize("regime", REGIMES)
+def test_reconciliation_beats_latest_scan_on_presence_and_counts(regime):
+    r = run(households=20, scans=20, noise=REGIMES[regime])
     n, rec = r["naive"], r["reconciled"]
     assert rec["f1"] > n["f1"]
     assert rec["dropped"] < n["dropped"] / 2

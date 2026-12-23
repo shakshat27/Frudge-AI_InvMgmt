@@ -2,22 +2,16 @@
 
 Simulated households (seeded, reproducible). Each has a true inventory that
 changes over time: food gets eaten, runs out, gets restocked. Every scan is a
-noisy observation of the truth, with noise rates chosen to resemble a vision
-model on a cluttered shelf:
-
-  * an item is missed (hidden behind something)     12% per item per scan
-  * a count is off by one (if 2 or more)            25%
-  * the name comes back as a variant ("Bananas")    30%
-  * a low-confidence phantom item appears           10% per scan
-  * a confident phantom item appears                 2% per scan
+noisy observation of the truth, under three sets of noise rates (see REGIMES).
 
 No model is involved, so this measures the bookkeeping, not recognition.
-The noise rates are assumptions, not measurements of Gemini.
+The noise rates are assumptions, not measurements of any model.
 """
 
 from __future__ import annotations
 
 import random
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from statistics import mean
 
@@ -34,22 +28,42 @@ VARIANTS = {
     "lemon": ["lemons", "lime"],
 }
 
-P_MISS, P_COUNT, P_VARIANT, P_PHANTOM_LOW, P_PHANTOM_HIGH = 0.12, 0.25, 0.30, 0.10, 0.02
 
 
-def observe(truth: dict[str, int], rng: random.Random) -> list[Detection]:
+@dataclass(frozen=True)
+class Noise:
+    """How wrong the simulated model is. All of these are assumptions, not measurements."""
+
+    miss: float  # an item that is there isn't reported
+    count: float  # a count of 2 or more is off by one
+    variant: float  # the name comes back as a variant
+    phantom_unsure: float  # an extra item appears, with low confidence (per scan)
+    phantom_sure: float  # an extra item appears, with the same confidence as a real one (per scan)
+
+
+REGIMES = {
+    # The original scenario: few mistakes, and the model mostly knows when it is guessing.
+    "careful": Noise(miss=0.12, count=0.25, variant=0.30, phantom_unsure=0.10, phantom_sure=0.02),
+    # Same mistakes, but confidence says nothing about whether the item is there.
+    "overconfident": Noise(miss=0.12, count=0.25, variant=0.30, phantom_unsure=0.0, phantom_sure=0.12),
+    # A stand-in for a small local model: more mistakes, and always sure of itself.
+    "sloppy": Noise(miss=0.25, count=0.40, variant=0.30, phantom_unsure=0.0, phantom_sure=0.30),
+}
+
+
+def observe(truth: dict[str, int], rng: random.Random, noise: Noise) -> list[Detection]:
     out = []
     for key, q in truth.items():
-        if q <= 0 or rng.random() < P_MISS:
+        if q <= 0 or rng.random() < noise.miss:
             continue
-        if q >= 2 and rng.random() < P_COUNT:
+        if q >= 2 and rng.random() < noise.count:
             q += rng.choice((-1, 1))
-        name = rng.choice(VARIANTS[key]) if rng.random() < P_VARIANT else key
+        name = rng.choice(VARIANTS[key]) if rng.random() < noise.variant else key
         out.append(Detection(name=name, quantity=q, confidence=round(rng.uniform(0.8, 0.98), 2)))
     absent = [f for f in FOODS if truth.get(f, 0) <= 0]
-    if absent and rng.random() < P_PHANTOM_LOW:
+    if absent and rng.random() < noise.phantom_unsure:
         out.append(Detection(name=rng.choice(absent), quantity=1, confidence=round(rng.uniform(0.3, 0.65), 2)))
-    if absent and rng.random() < P_PHANTOM_HIGH:
+    if absent and rng.random() < noise.phantom_sure:
         out.append(Detection(name=rng.choice(absent), quantity=1, confidence=0.85))
     return out
 
@@ -80,7 +94,7 @@ def score(truth: dict[str, int], inv: dict[str, float]) -> dict[str, float]:
     return {"f1": f1, "mae": mae, "exact": exact, "phantoms": len(p - t), "dropped": len(t - p)}
 
 
-def run(households: int = 30, scans: int = 30, seed: int = 7) -> dict:
+def run(households: int = 30, scans: int = 30, seed: int = 7, noise: Noise = REGIMES["careful"], **policy) -> dict:
     agg: dict[str, dict[str, list[float]]] = {"naive": {}, "reconciled": {}}
     flips = {"naive": 0, "reconciled": 0}
     true_flips = 0
@@ -97,11 +111,11 @@ def run(households: int = 30, scans: int = 30, seed: int = 7) -> dict:
             now_truth = {k for k, q in truth.items() if q > 0}
             true_flips += len(now_truth ^ prev_truth)
             prev_truth = now_truth
-            dets = observe(truth, rng)
+            photos = [observe(truth, rng, noise)]
             at += timedelta(hours=12)
-            items, _ = reconcile(items, dets, "fridge", at)
+            items, _ = reconcile(items, photos, "fridge", at, **policy)
             inventories = {
-                "naive": naive(dets),
+                "naive": naive(photos),
                 "reconciled": {i.key: i.quantity for i in items if i.status == "active"},
             }
             for name, inv in inventories.items():
@@ -125,9 +139,7 @@ ALIAS_CASES = [(v, k) for k, vs in VARIANTS.items() for v in vs] + [
 def main() -> int:
     alias_ok = sum(lookup(v).name == k for v, k in ALIAS_CASES)
     print(f"Name normalisation: {alias_ok}/{len(ALIAS_CASES)} variants map to the right food")
-    r = run()
-    print(f"\nSimulated: {r['_scans']} scans over 30 households, noisy observations (see module docstring)\n")
-    print(f"{'metric':<34}{'latest scan':>12}{'reconciled':>12}")
+    better = alias_ok == len(ALIAS_CASES)
     rows = [
         ("item F1 (is it there?)", "f1", "{:.3f}"),
         ("items with exact count", "exact", "{:.1%}"),
@@ -136,10 +148,14 @@ def main() -> int:
         ("real items missing per scan", "dropped", "{:.2f}"),
         ("presence flips (total)", "presence_flips", "{}"),
     ]
-    for label, key, f in rows:
-        print(f"{label:<34}{f.format(r['naive'][key]):>12}{f.format(r['reconciled'][key]):>12}")
-    print(f"{'presence flips in the truth':<34}{r['_true_flips']:>12}")
-    better = r["reconciled"]["f1"] > r["naive"]["f1"] and alias_ok == len(ALIAS_CASES)
+    for regime, noise in REGIMES.items():
+        r = run(noise=noise)
+        print(f"\n{regime}: {r['_scans']} simulated scans over 30 households")
+        print(f"{'metric':<34}{'latest scan':>12}{'reconciled':>12}")
+        for label, key, f in rows:
+            print(f"{label:<34}{f.format(r['naive'][key]):>12}{f.format(r['reconciled'][key]):>12}")
+        print(f"{'presence flips in the truth':<34}{r['_true_flips']:>12}")
+        better = better and r["reconciled"]["f1"] > r["naive"]["f1"]
     return 0 if better else 1
 
 

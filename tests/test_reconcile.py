@@ -1,6 +1,7 @@
+import random
 from datetime import datetime, timedelta, timezone
 
-from frudge.foods import lookup
+from frudge.foods import STAGES, lookup
 from frudge.reconcile import reconcile
 from frudge.vision import Detection
 
@@ -14,7 +15,7 @@ def D(name, q, conf=0.9, stage="unknown", days=None):
 def run(scans, location="fridge"):
     items, all_events = [], []
     for n, dets in enumerate(scans):
-        items, events = reconcile(items, dets, location, T0 + timedelta(hours=12 * n))
+        items, events = reconcile(items, [dets], location, T0 + timedelta(hours=12 * n))
         all_events.append(events)
     return {i.key: i for i in items}, all_events
 
@@ -35,7 +36,7 @@ def test_low_confidence_item_waits_for_a_second_sighting():
 
 def test_one_off_phantom_is_dropped_silently():
     items, events = run([[D("milk", 1), D("lemon", 1, conf=0.4)], [D("milk", 1)]])
-    assert "lemon" not in items
+    assert items["lemon"].status == "gone"
     assert all(e.key != "lemon" for evs in events for e in evs)
 
 
@@ -52,12 +53,74 @@ def test_seen_again_resets_misses():
     assert items["milk"].status == "active"
 
 
-def test_restock_after_gone_reuses_the_row_with_fresh_dates():
-    items, events = run([[D("milk", 1)], [], [], [D("milk", 2)]])
-    m = items["milk"]
-    assert m.status == "active" and m.quantity == 2
-    assert m.first_seen == T0 + timedelta(hours=36)
-    assert "restocked" in events[3][0].detail
+def test_an_item_that_comes_back_keeps_its_earlier_date():
+    # Hidden for two scans is not the same as bought again: no extra days.
+    items, events = run([[D("spinach", 1)], [], [], [D("spinach", 1)]])
+    s = items["spinach"]
+    assert s.status == "active" and "earlier date" in events[3][0].detail
+    assert s.expires_at == T0 + timedelta(days=lookup("spinach").shelf_life("fridge"))
+
+
+def test_restock_after_the_user_said_used_up_gets_fresh_dates():
+    items, _ = reconcile([], [[D("milk", 1)]], "fridge", T0)
+    items[0].status, items[0].quantity, items[0].misses = "gone", 0, 0  # what service.correct does
+    later = T0 + timedelta(days=4)
+    items, _ = reconcile(items, [[]], "fridge", later)
+    items, events = reconcile(items, [[D("milk", 2)]], "fridge", later)
+    assert items[0].quantity == 2 and "restocked" in events[0].detail
+    assert items[0].expires_at == later + timedelta(days=lookup("milk").shelf_life("fridge"))
+
+
+def test_food_moved_to_the_other_place_keeps_its_date():
+    items, _ = reconcile([], [[D("milk", 1), D("banana", 2)]], "counter", T0)
+    items, events = reconcile(items, [[D("milk", 1), D("banana", 2)]], "fridge", T0 + timedelta(days=1))
+    dates = {(i.key, i.location): i.expires_at for i in items}
+    assert dates["milk", "fridge"] == dates["milk", "counter"] == T0 + timedelta(hours=2)
+    assert dates["banana", "fridge"] == dates["banana", "counter"]
+    assert all("moved" in e.detail for e in events)
+    # Unless the user said the other one is finished.
+    items, _ = reconcile([], [[D("milk", 1)]], "counter", T0)
+    items[0].status = "gone"
+    items, _ = reconcile(items, [[D("milk", 1)]], "fridge", T0)
+    assert items[1].expires_at == T0 + timedelta(days=5)
+
+
+def test_dropped_unsure_sighting_still_remembers_its_date():
+    items, _ = run([[D("chicken", 1, conf=0.4)], [], [D("chicken", 1)]])
+    assert items["chicken"].expires_at == T0 + timedelta(days=lookup("chicken").shelf_life("fridge"))
+
+
+def test_missing_confidence_does_not_hold_an_item_back():
+    items, _ = run([[D("milk", 1, conf=None)]])
+    assert items["milk"].status == "active"
+
+
+def test_photos_take_the_highest_count_worst_stage_and_soonest_date():
+    photos = [[D("bananas", 3, stage="ripe", days=4), D("banana", 1)], [D("banana", 3, stage="overripe", days=1)]]
+    items, _ = reconcile([], photos, "counter", T0)
+    b = items[0]
+    assert (b.quantity, b.stage, b.expires_at) == (4, "overripe", T0 + timedelta(days=1))
+
+
+def test_skipped_items_are_untouched():
+    items, _ = reconcile([], [[D("milk", 1)]], "fridge", T0)
+    items, events = reconcile(items, [[D("milk", 5), D("egg", 2)]], "fridge", T0, skip={"milk", "egg"})
+    assert [(i.key, i.quantity) for i in items] == [("milk", 1)] and events == []
+
+
+def test_scans_never_move_a_date_later():
+    """Random scans, checked after every step. Only a user edit may add days."""
+    rng = random.Random(5)
+    items, dates = [], {}
+    for n in range(400):
+        dets = [
+            D(k, rng.randint(1, 5), conf=rng.choice([None, 0.3, 0.9]), stage=rng.choice(list(STAGES)), days=rng.choice([None, 0, 3, 90]))
+            for k in ("banana", "milk", "chicken", "apple") if rng.random() < 0.4
+        ]
+        items, _ = reconcile(items, [dets], "fridge", T0 + timedelta(hours=6 * n))
+        for i in items:
+            assert i.expires_at <= dates.get(i.key, i.expires_at)
+            dates[i.key] = i.expires_at
 
 
 def test_count_follows_latest_sighting():
@@ -67,10 +130,10 @@ def test_count_follows_latest_sighting():
 
 
 def test_other_locations_are_untouched():
-    items, _ = reconcile([], [D("banana", 4)], "counter", T0)
-    items, _ = reconcile(items, [D("milk", 1)], "fridge", T0 + timedelta(hours=1))
-    items, _ = reconcile(items, [], "fridge", T0 + timedelta(hours=2))
-    items, _ = reconcile(items, [], "fridge", T0 + timedelta(hours=3))
+    items, _ = reconcile([], [[D("banana", 4)]], "counter", T0)
+    items, _ = reconcile(items, [[D("milk", 1)]], "fridge", T0 + timedelta(hours=1))
+    items, _ = reconcile(items, [[]], "fridge", T0 + timedelta(hours=2))
+    items, _ = reconcile(items, [[]], "fridge", T0 + timedelta(hours=3))
     by = {(i.key, i.location): i for i in items}
     assert by[("banana", "counter")].status == "active"
     assert by[("milk", "fridge")].status == "gone"

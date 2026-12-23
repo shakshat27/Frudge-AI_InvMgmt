@@ -1,7 +1,13 @@
 {
-  "about": "Rough shelf-life defaults in days for whole, uncut produce and common fridge items, by where they are kept. They are typical household ranges (midpoints), not food-safety guidance, and every item's expiry can be corrected in the app. 'null' means the food is not normally kept there. 'ripens' marks fruit that keeps ripening after purchase, so its ripeness stage changes how long it has left.",
+  "about": "Rough shelf-life defaults in days for whole, uncut produce and common fridge items, by where they are kept. They are typical household figures, not food-safety guidance, and every item's expiry can be corrected in the app. 'null' means the food must not be kept there: it gets two hours. 'ripens' marks fruit that keeps ripening after purchase, so its ripeness stage changes how long it has left.",
+  "about_packaged_food": "Entries with a 'source' are packaged foods, timed from opening because a photo can't show when a jar was opened. The shortest time of any range is used. If the source gives no counter time, foods the PO chart says to keep get 30 days (what FKB gives opened ketchup, mustard and barbecue sauce) or the fridge time if that is shorter. The rest get null.",
+  "sources": {
+    "FK14": "The Food Keeper, 4th edition (2014), Food Marketing Institute, Cornell University and USDA. http://mfbn.org/wp-content/uploads/2017/11/Food-Keeper-2015-pdf.pdf",
+    "FKB": "The Food Keeper, earlier brochure edition from the same publishers, used where FK14 has no time in the pantry after opening. https://communityfoodshare.org/wp-content/uploads/2016/11/FoodKeeper-Reference-Brochure.pdf",
+    "PO": "Refrigerated Food and Power Outages: When to Save It and When to Throw It Out, foodsafety.gov chart (reviewed 2021), copy from the Virginia Department of Health. https://www.vdh.virginia.gov/content/uploads/sites/6/2023/07/Food_Safety_During_Power_Outage.pdf"
+  },
   "foods": [
-    {"name": "apple", "aliases": [ "apples", "green apple", "red apple" ], "category": "fruit", "shelf_days": { "counter": 7, "fridge": 30},
+    {"name": "apple", "aliases": [ "apples", "green apple", "red apple", "gala apple", "fuji apple", "granny smith apple" ], "category": "fruit", "shelf_days": { "counter": 7, "fridge": 30},
       "ripens": false
     },
     {"name": "banana", "aliases": [ "bananas" ], "category": "fruit", "shelf_days": { "counter": 5, "fridge": 7},
@@ -43,16 +49,19 @@
     {"name": "avocado", "aliases": [ "avocados" ], "category": "fruit", "shelf_days": { "counter": 4, "fridge": 7},
       "ripens": true
     },
-    {"name": "tomato", "aliases": [ "tomatoes", "cherry tomatoes" ], "category": "vegetable", "shelf_days": { "counter": 5, "fridge": 10},
+    {"name": "tomato", "aliases": [ "tomatoes", "cherry tomatoes", "cherry tomato", "roma tomato", "plum tomato" ], "category": "vegetable", "shelf_days": { "counter": 5, "fridge": 10},
       "ripens": true
     },
-    {"name": "potato", "aliases": [ "potatoes" ], "category": "vegetable", "shelf_days": { "counter": 21, "fridge": null},
+    {"name": "potato", "aliases": [ "potatoes" ], "category": "vegetable", "shelf_days": { "counter": 21, "fridge": 7},
       "ripens": false
     },
     {"name": "onion", "aliases": [ "onions", "red onion" ], "category": "vegetable", "shelf_days": { "counter": 30, "fridge": 60},
       "ripens": false
     },
-    {"name": "garlic", "aliases": [ "garlic bulb" ], "category": "vegetable", "shelf_days": { "counter": 60, "fridge": null},
+    {"name": "spring onion", "aliases": [ "spring onions", "green onion", "scallion", "scallions" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 5},
+      "ripens": false
+    },
+    {"name": "garlic", "aliases": [ "garlic bulb" ], "category": "vegetable", "shelf_days": { "counter": 60, "fridge": 7},
       "ripens": false
     },
     {"name": "ginger", "aliases": [ "ginger root" ], "category": "vegetable", "shelf_days": { "counter": 7, "fridge": 21},
@@ -70,7 +79,7 @@
     {"name": "spinach", "aliases": [ "baby spinach", "palak" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 5},
       "ripens": false
     },
-    {"name": "lettuce", "aliases": [ "iceberg lettuce", "romaine" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 7},
+    {"name": "lettuce", "aliases": [ "iceberg lettuce", "romaine", "romaine lettuce" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 7},
       "ripens": false
     },
     {"name": "broccoli", "aliases": [], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 5},
@@ -79,31 +88,31 @@
     {"name": "cauliflower", "aliases": [], "category": "vegetable", "shelf_days": { "counter": 2, "fridge": 7},
       "ripens": false
     },
-    {"name": "coriander", "aliases": [ "cilantro", "dhania" ], "category": "herb", "shelf_days": { "counter": 1, "fridge": 7},
+    {"name": "coriander", "aliases": [ "cilantro", "dhania", "coriander leaves" ], "category": "herb", "shelf_days": { "counter": 1, "fridge": 7},
       "ripens": false
     },
-    {"name": "mint", "aliases": [ "mint leaves", "pudina" ], "category": "herb", "shelf_days": { "counter": 1, "fridge": 7},
+    {"name": "mint", "aliases": [ "mint leaves", "pudina", "mint leaf" ], "category": "herb", "shelf_days": { "counter": 1, "fridge": 7},
       "ripens": false
     },
     {"name": "green chilli", "aliases": [ "green chillies", "green chili", "chilli", "chillies" ], "category": "vegetable", "shelf_days": { "counter": 3, "fridge": 14},
       "ripens": false
     },
-    {"name": "milk", "aliases": [ "milk carton", "milk bottle" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 5},
+    {"name": "milk", "aliases": [ "milk carton", "milk bottle", "cow milk", "skim milk", "skimmed milk", "toned milk", "low-fat milk", "low fat milk", "full cream milk" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 5},
       "ripens": false
     },
-    {"name": "yogurt", "aliases": [ "yoghurt", "curd", "dahi" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 10},
+    {"name": "yogurt", "aliases": [ "yoghurt", "curd", "dahi", "greek yogurt", "plain yogurt", "natural yogurt" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 10},
       "ripens": false
     },
-    {"name": "cheese", "aliases": [ "cheese slices", "cheddar", "cheese block" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 21},
+    {"name": "cheese", "aliases": [ "cheese slices", "cheddar", "cheese block", "sliced cheese", "cheddar cheese" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 21},
       "ripens": false
     },
     {"name": "paneer", "aliases": [ "cottage cheese" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 5},
       "ripens": false
     },
-    {"name": "butter", "aliases": [], "category": "dairy", "shelf_days": { "counter": 2, "fridge": 30},
+    {"name": "butter", "aliases": [ "salted butter", "unsalted butter" ], "category": "dairy", "shelf_days": { "counter": 2, "fridge": 30},
       "ripens": false
     },
-    {"name": "egg", "aliases": [ "eggs" ], "category": "protein", "shelf_days": { "counter": 7, "fridge": 28},
+    {"name": "egg", "aliases": [ "eggs", "hen egg", "chicken egg" ], "category": "protein", "shelf_days": { "counter": 7, "fridge": 28},
       "ripens": false
     },
     {"name": "bread", "aliases": [ "loaf", "bread loaf", "sliced bread" ], "category": "bakery", "shelf_days": { "counter": 4, "fridge": 7},
@@ -112,14 +121,144 @@
     {"name": "tofu", "aliases": [], "category": "protein", "shelf_days": { "counter": null, "fridge": 5},
       "ripens": false
     },
-    {"name": "chicken", "aliases": [ "chicken breast", "raw chicken" ], "category": "protein", "shelf_days": { "counter": null, "fridge": 2},
+    {"name": "chicken", "aliases": [ "chicken breast", "raw chicken", "chicken thigh", "chicken leg", "chicken drumstick" ], "category": "protein", "shelf_days": { "counter": null, "fridge": 1},
       "ripens": false
     },
-    {"name": "mushroom", "aliases": [ "mushrooms", "button mushrooms" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 6},
+    {"name": "fish", "aliases": [ "raw fish", "fish fillet", "salmon", "prawn", "prawns", "shrimp" ], "category": "protein", "shelf_days": { "counter": null, "fridge": 1},
+      "ripens": false
+    },
+    {"name": "meat", "aliases": [ "raw meat", "mutton", "lamb", "beef", "pork", "minced meat", "ground beef" ], "category": "protein", "shelf_days": { "counter": null, "fridge": 1},
+      "ripens": false
+    },
+    {"name": "mushroom", "aliases": [ "mushrooms", "button mushrooms", "button mushroom" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 6},
       "ripens": false
     },
     {"name": "corn", "aliases": [ "sweet corn", "corn cob" ], "category": "vegetable", "shelf_days": { "counter": 1, "fridge": 3},
       "ripens": false
+    },
+    {"name": "ketchup", "aliases": [ "tomato ketchup", "catsup", "ketchup sauce" ], "category": "condiment", "shelf_days": { "counter": 30, "fridge": 180},
+      "ripens": false,
+      "source": "FK14 p.41; counter FKB"
+    },
+    {"name": "chilli sauce", "aliases": [ "chili sauce", "hot sauce", "sriracha", "sweet chilli sauce", "sweet chili sauce", "cocktail sauce" ], "category": "condiment", "shelf_days": { "counter": 30, "fridge": 180},
+      "ripens": false,
+      "source": "FK14 p.41; counter FKB"
+    },
+    {"name": "mustard", "aliases": [ "mustard sauce", "dijon mustard", "english mustard", "wholegrain mustard", "whole grain mustard" ], "category": "condiment", "shelf_days": { "counter": 30, "fridge": 365},
+      "ripens": false,
+      "source": "FK14 p.41; counter FKB"
+    },
+    {"name": "mayonnaise", "aliases": [ "mayo", "mayonaise", "eggless mayonnaise", "veg mayonnaise", "tartar sauce" ], "category": "condiment", "shelf_days": { "counter": null, "fridge": 60},
+      "ripens": false,
+      "source": "FK14 p.41; counter PO discard"
+    },
+    {"name": "barbecue sauce", "aliases": [ "bbq sauce", "barbeque sauce" ], "category": "condiment", "shelf_days": { "counter": 30, "fridge": 120},
+      "ripens": false,
+      "source": "FK14 p.40; counter FKB"
+    },
+    {"name": "soy sauce", "aliases": [ "soya sauce", "dark soy sauce", "light soy sauce", "teriyaki sauce" ], "category": "condiment", "shelf_days": { "counter": 30, "fridge": 30},
+      "ripens": false,
+      "source": "FK14 p.42; counter PO keep"
+    },
+    {"name": "worcestershire sauce", "aliases": [ "worcester sauce" ], "category": "condiment", "shelf_days": { "counter": 365, "fridge": 365},
+      "ripens": false,
+      "source": "FK14 p.42; counter FKB"
+    },
+    {"name": "vinegar", "aliases": [ "apple cider vinegar", "cider vinegar", "balsamic vinegar", "malt vinegar", "rice vinegar" ], "category": "condiment", "shelf_days": { "counter": 365, "fridge": 365},
+      "ripens": false,
+      "source": "FK14 p.42; counter FKB"
+    },
+    {"name": "pickle", "aliases": [ "pickles", "gherkin", "gherkins", "dill pickle", "pickled cucumber", "achar", "achaar", "mango pickle", "lemon pickle", "lime pickle", "chilli pickle", "garlic pickle", "mixed pickle" ], "category": "condiment", "shelf_days": { "counter": 30, "fridge": 30},
+      "ripens": false,
+      "source": "FK14 p.41; counter PO keep. Indian oil pickles aren't listed, so they use the same row"
+    },
+    {"name": "mango chutney", "aliases": [ "sweet mango chutney" ], "category": "condiment", "shelf_days": { "counter": 30, "fridge": 30},
+      "ripens": false,
+      "source": "FK14 p.40 (jarred chutney); counter PO keep, as for relish. Fresh chutney is not in this table on purpose"
+    },
+    {"name": "olive", "aliases": [ "olives" ], "category": "condiment", "shelf_days": { "counter": 14, "fridge": 14},
+      "ripens": false,
+      "source": "FK14 p.41; counter PO keep"
+    },
+    {"name": "salsa", "aliases": [ "taco sauce", "picante sauce" ], "category": "condiment", "shelf_days": { "counter": null, "fridge": 30},
+      "ripens": false,
+      "source": "FK14 p.41; counter not given"
+    },
+    {"name": "salad dressing", "aliases": [ "ranch", "ranch dressing", "caesar dressing", "italian dressing", "vinaigrette" ], "category": "condiment", "shelf_days": { "counter": null, "fridge": 30},
+      "ripens": false,
+      "source": "FK14 p.41; counter PO discard if creamy"
+    },
+    {"name": "pasta sauce", "aliases": [ "spaghetti sauce", "marinara", "marinara sauce", "pizza sauce", "tomato sauce" ], "category": "condiment", "shelf_days": { "counter": null, "fridge": 4},
+      "ripens": false,
+      "source": "FK14 p.42; counter PO discard"
+    },
+    {"name": "pesto", "aliases": [ "pesto sauce", "basil pesto" ], "category": "condiment", "shelf_days": { "counter": null, "fridge": 3},
+      "ripens": false,
+      "source": "FK14 p.41; counter not given"
+    },
+    {"name": "hummus", "aliases": [ "houmous" ], "category": "condiment", "shelf_days": { "counter": null, "fridge": 7},
+      "ripens": false,
+      "source": "FK14 p.25 (traditional); counter not given"
+    },
+    {"name": "tamarind paste", "aliases": [ "imli paste", "tamarind concentrate" ], "category": "condiment", "shelf_days": { "counter": 60, "fridge": 60},
+      "ripens": false,
+      "source": "FK14 p.39; counter lowered to the fridge time"
+    },
+    {"name": "jam", "aliases": [ "fruit jam", "mixed fruit jam", "strawberry jam", "raspberry jam", "mango jam", "apricot jam", "blueberry jam", "marmalade", "fruit preserve", "grape jelly" ], "category": "spread", "shelf_days": { "counter": 30, "fridge": 180},
+      "ripens": false,
+      "source": "FK14 p.41; counter PO keep"
+    },
+    {"name": "peanut butter", "aliases": [ "crunchy peanut butter", "creamy peanut butter", "smooth peanut butter" ], "category": "spread", "shelf_days": { "counter": 60, "fridge": 60},
+      "ripens": false,
+      "source": "FK14 p.46 gives a pantry time only; used for both"
+    },
+    {"name": "honey", "aliases": [], "category": "spread", "shelf_days": { "counter": 365, "fridge": 365},
+      "ripens": false,
+      "source": "FKB (12 months in the pantry after opening); used for both"
+    },
+    {"name": "maple syrup", "aliases": [], "category": "spread", "shelf_days": { "counter": null, "fridge": 180},
+      "ripens": false,
+      "source": "FK14 p.47; pantry 'not recommended'"
+    },
+    {"name": "pancake syrup", "aliases": [], "category": "spread", "shelf_days": { "counter": 365, "fridge": 365},
+      "ripens": false,
+      "source": "FK14 p.47"
+    },
+    {"name": "chocolate syrup", "aliases": [ "chocolate sauce" ], "category": "spread", "shelf_days": { "counter": null, "fridge": 180},
+      "ripens": false,
+      "source": "FK14 p.45; pantry 'not recommended'"
+    },
+    {"name": "ghee", "aliases": [ "desi ghee", "cow ghee", "clarified butter" ], "category": "fat", "shelf_days": { "counter": 90, "fridge": 120},
+      "ripens": false,
+      "source": "not listed; uses the row for opened oil, FK14 p.38"
+    },
+    {"name": "cooking oil", "aliases": [ "oil", "vegetable oil", "sunflower oil", "olive oil", "extra virgin olive oil", "mustard oil", "coconut oil", "canola oil", "rapeseed oil" ], "category": "fat", "shelf_days": { "counter": 90, "fridge": 120},
+      "ripens": false,
+      "source": "FK14 p.38"
+    },
+    {"name": "margarine", "aliases": [], "category": "fat", "shelf_days": { "counter": 2, "fridge": 180},
+      "ripens": false,
+      "source": "FK14 p.16; counter as butter in this table"
+    },
+    {"name": "cream cheese", "aliases": [], "category": "dairy", "shelf_days": { "counter": null, "fridge": 14},
+      "ripens": false,
+      "source": "FK14 p.14; counter PO discard"
+    },
+    {"name": "sour cream", "aliases": [], "category": "dairy", "shelf_days": { "counter": null, "fridge": 7},
+      "ripens": false,
+      "source": "FK14 p.16; counter PO discard"
+    },
+    {"name": "condensed milk", "aliases": [ "sweetened condensed milk", "evaporated milk" ], "category": "dairy", "shelf_days": { "counter": null, "fridge": 4},
+      "ripens": false,
+      "source": "FK14 p.45; counter PO discard"
+    },
+    {"name": "nuts", "aliases": [ "mixed nuts", "almond", "almonds", "cashew", "cashews", "cashew nuts", "walnut", "walnuts", "pistachio", "pistachios", "peanut", "peanuts" ], "category": "dry goods", "shelf_days": { "counter": 60, "fridge": 120},
+      "ripens": false,
+      "source": "FK14 p.46"
+    },
+    {"name": "dried fruit", "aliases": [ "dried fruits", "raisin", "raisins", "kishmish", "dates", "dried apricot", "dried apricots", "dried cranberries" ], "category": "dry goods", "shelf_days": { "counter": 30, "fridge": 180},
+      "ripens": false,
+      "source": "FK14 p.45"
     }
   ]
 }

@@ -1,15 +1,16 @@
-import json
+import sqlite3
+import threading
 from io import BytesIO
 
-import httpx
 import pytest
+from fastapi.testclient import TestClient
 from PIL import Image
 
-from frudge.config import Settings
+from frudge.api import create_app
 from frudge.demo import demo_image, run_week
 from frudge.images import ImageRejected, normalise
 from frudge.service import now
-from frudge.vision import Detection, FakeVision, GeminiVision, ImageInput, VisionError, make_provider
+from frudge.vision import Detection, FakeVision, VisionError
 
 
 def png(items, caption="t"):
@@ -110,75 +111,6 @@ def test_index_and_status(client):
     assert client.get("/api/status").json()["provider"] == "fake"
 
 
-# ---------------------------------------------------------------- providers
-
-
-def test_offline_unless_explicitly_gemini(monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("FRUDGE_PROVIDER", raising=False)
-    monkeypatch.setenv("GOOGLE_API_KEY", "k")
-    assert make_provider(Settings()).name == "fake"
-    monkeypatch.setenv("FRUDGE_PROVIDER", "gemini")
-    assert make_provider(Settings()).name == "gemini"
-    monkeypatch.delenv("GOOGLE_API_KEY")
-    with pytest.raises(VisionError):
-        make_provider(Settings())
-
-
-def gemini(handler, model="gemini-3.5-flash-lite"):
-    return GeminiVision("test-key", model, client=httpx.Client(transport=httpx.MockTransport(handler)))
-
-
-def answer(items, finish="STOP"):
-    return {
-        "candidates": [{"finishReason": finish, "content": {"parts": [{"text": json.dumps({"items": items})}]}}],
-        "usageMetadata": {"promptTokenCount": 1200, "candidatesTokenCount": 80, "thoughtsTokenCount": 40},
-    }
-
-
-IMG = ImageInput(jpeg=b"\xff\xd8jpeg", original=b"")
-
-
-def test_gemini_request_shape_and_parsing():
-    seen = {}
-
-    def handler(request: httpx.Request):
-        seen["url"] = str(request.url)
-        seen["key"] = request.headers["x-goog-api-key"]
-        seen["body"] = json.loads(request.content)
-        return httpx.Response(200, json=answer([{"name": "banana", "quantity": 3, "stage": "ripe", "days_left": 2, "confidence": 0.9}]))
-
-    out = gemini(handler).detect([IMG])
-    assert out.detections[0].name == "banana" and out.output_tokens == 120
-    assert seen["url"].endswith("/models/gemini-3.5-flash-lite:generateContent")
-    assert seen["key"] == "test-key"
-    gc = seen["body"]["generationConfig"]
-    assert gc["responseFormat"]["text"]["mimeType"] == "APPLICATION_JSON"
-    assert gc["thinkingConfig"] == {"thinkingLevel": "low"}
-    parts = seen["body"]["contents"][0]["parts"]
-    assert parts[0]["inlineData"]["mimeType"] == "image/jpeg" and "food item" in parts[-1]["text"]
-
-
-@pytest.mark.parametrize(
-    "response,match",
-    [
-        (httpx.Response(200, json=answer([], finish="MAX_TOKENS")), "stopped early"),
-        (httpx.Response(200, json={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "nope"}]}}]}), "unusable"),
-        (httpx.Response(200, json=answer([{"name": "x", "quantity": -2, "stage": "ripe", "days_left": None, "confidence": 1}])), "unusable"),
-        (httpx.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}}), "blocked"),
-        (httpx.Response(429, text="quota"), "429"),
-    ],
-)
-def test_gemini_failures_are_loud(response, match):
-    with pytest.raises(VisionError, match=match):
-        gemini(lambda r: response).detect([IMG])
-
-
-def test_gemini_bad_model_id():
-    with pytest.raises(VisionError):
-        GeminiVision("k", "../x?y")
-
-
 # ---------------------------------------------------------------- images
 
 
@@ -201,3 +133,175 @@ def test_normalise_rejects_gif_and_garbage():
         normalise(buf.getvalue())
     with pytest.raises(ImageRejected):
         normalise(b"")
+
+
+def test_normalise_rejects_a_damaged_png():
+    buf = BytesIO()
+    Image.effect_noise((64, 64), 50).save(buf, "PNG")
+    raw = bytearray(buf.getvalue())
+    raw[len(raw) // 2] ^= 0xFF
+    with pytest.raises(ImageRejected, match="readable"):
+        normalise(bytes(raw))
+
+
+# ---------------------------------------------------------------- photos and scans
+
+
+def by_key(client):
+    return {i["key"]: i for i in client.get("/api/inventory").json()["items"]}
+
+
+def post_photos(client, *photos):
+    return client.post("/api/scans", files=[("files", (f"{n}.png", p, "image/png")) for n, p in enumerate(photos)])
+
+
+def test_overlapping_photos_are_not_double_counted(client):
+    a = png([{"name": "eggs", "quantity": 6}, {"name": "milk", "quantity": 1}], "left")
+    b = png([{"name": "egg", "quantity": 4}, {"name": "cheese", "quantity": 1}], "right")
+    assert post_photos(client, a, b, a).status_code == 200
+    assert {k: i["quantity"] for k, i in by_key(client).items()} == {"egg": 6, "milk": 1, "cheese": 1}
+    assert len(client.get("/api/scans").json()["scans"][0]["images"]) == 2  # the repeated file is sent once
+
+
+def test_seeing_nothing_at_all_does_not_empty_the_inventory(client):
+    scan(client, [{"name": "milk", "quantity": 1}])
+    for _ in range(3):
+        r = scan(client, [])
+        assert r.status_code == 200 and "left as it was" in r.json()["note"]
+    assert by_key(client)["milk"]["misses"] == 0
+
+
+class Hooked(FakeVision):
+    """Runs a callback while the "model" is thinking."""
+
+    hook = staticmethod(lambda: None)
+
+    def detect(self, images):
+        self.hook()
+        return super().detect(images)
+
+
+def test_edits_made_during_a_scan_win(settings, store):
+    provider = Hooked()
+    client = TestClient(create_app(settings, provider, store), base_url="http://127.0.0.1:8000")
+    shelf = [{"name": "milk", "quantity": 1}, {"name": "egg", "quantity": 6}]
+    scan(client, shelf)
+    milk = by_key(client)["milk"]["id"]
+    provider.hook = lambda: client.patch(f"/api/items/{milk}", json={"status": "gone"})
+    assert scan(client, shelf).status_code == 200
+    assert set(by_key(client)) == {"egg"}
+    provider.hook = lambda: client.post("/api/items", json={"name": "paneer", "quantity": 2})
+    scan(client, [*shelf, {"name": "paneer", "quantity": 9}])
+    assert by_key(client)["paneer"]["quantity"] == 2
+
+
+def test_second_scan_is_refused_while_one_is_running(settings, store):
+    provider, started, release = Hooked(), threading.Event(), threading.Event()
+    provider.hook = lambda: (started.set(), release.wait(10))
+    client = TestClient(create_app(settings, provider, store), base_url="http://127.0.0.1:8000")
+    first = threading.Thread(target=scan, args=(client, [{"name": "milk", "quantity": 1}]))
+    first.start()
+    assert started.wait(10)
+    r = scan(client, [{"name": "egg", "quantity": 1}])
+    release.set()
+    first.join()
+    assert r.status_code == 409 and "already running" in r.json()["detail"]
+    assert set(by_key(client)) == {"milk"}
+    provider.hook = lambda: None
+    assert scan(client, [{"name": "egg", "quantity": 1}]).status_code == 200  # released afterwards
+
+
+def test_failed_scan_changes_nothing_and_frees_the_lock(settings, store):
+    provider = Hooked()
+    client = TestClient(create_app(settings, provider, store), base_url="http://127.0.0.1:8000")
+    scan(client, [{"name": "milk", "quantity": 1}])
+    before = client.get("/api/inventory").json()["items"][0]
+
+    def fail():
+        raise VisionError("model fell over")
+
+    provider.hook = fail
+    for _ in range(3):
+        r = scan(client, [{"name": "egg", "quantity": 1}])
+        assert r.status_code == 502 and r.json()["detail"] == "model fell over"
+    after = client.get("/api/inventory").json()["items"][0]
+    assert {**after, "days_left": 0} == {**before, "days_left": 0}
+    assert len(client.get("/api/scans").json()["scans"]) == 1
+
+
+# ---------------------------------------------------------------- corrections by hand
+
+
+def test_setting_days_clears_spoiled(client):
+    scan(client, [{"name": "banana", "quantity": 3, "stage": "spoiled"}])
+    item = by_key(client)["banana"]
+    assert item["freshness"] == "expired"
+    r = client.patch(f"/api/items/{item['id']}", json={"days_left": 5}).json()
+    assert r["freshness"] == "fresh" and r["stage"] == "unknown"
+
+
+def test_adding_again_after_used_up_starts_clean(client):
+    scan(client, [{"name": "banana", "quantity": 3, "stage": "spoiled"}])
+    client.patch(f"/api/items/{by_key(client)['banana']['id']}", json={"status": "gone"})
+    r = client.post("/api/items", json={"name": "banana", "quantity": 6}).json()
+    assert (r["stage"], r["freshness"], r["quantity"]) == ("unknown", "fresh", 6)
+
+
+def test_adding_to_existing_stock_keeps_the_earlier_date(client):
+    add = lambda **k: client.post("/api/items", json={"name": "milk", "quantity": 1, **k}).json()  # noqa: E731
+    add()
+    assert add(days_left=1)["days_left"] == pytest.approx(1, abs=0.1)
+    r = add(days_left=9)
+    assert r["days_left"] == pytest.approx(1, abs=0.1) and r["quantity"] == 3
+
+
+def test_new_pack_restarts_the_date(client):
+    scan(client, [{"name": "milk", "quantity": 1, "days_left": 0}])
+    item = by_key(client)["milk"]
+    assert item["freshness"] == "expired"
+    r = client.patch(f"/api/items/{item['id']}", json={"new_pack": True}).json()
+    assert r["days_left"] == pytest.approx(5, abs=0.1)
+
+
+def test_hand_added_items_the_camera_never_sees_stay(client):
+    client.post("/api/items", json={"name": "paneer", "quantity": 1})
+    for _ in range(4):
+        scan(client, [{"name": "milk", "quantity": 1}])
+    assert "paneer" in by_key(client)
+
+
+# ---------------------------------------------------------------- requests
+
+
+def test_bad_numbers_and_names_get_a_readable_4xx(client):
+    json_header = {"Content-Type": "application/json"}
+    r = client.post("/api/items", content='{"name": "x", "quantity": NaN}', headers=json_header)
+    assert r.status_code == 422 and "quantity" in r.json()["detail"]
+    assert client.put("/api/par", content='{"levels": {"milk": NaN}}', headers=json_header).status_code == 400
+    assert client.post("/api/items", json={"name": "!!!", "quantity": 1}).status_code == 400
+    assert client.put("/api/par", json={"levels": {"": 1}}).status_code == 400
+    assert "twice" in client.put("/api/par", json={"levels": {"egg": 6, "Eggs": 2}}).json()["detail"]
+
+
+def test_body_size_must_be_declared_and_small(client):
+    assert client.post("/api/items", content=iter([b"{}"])).status_code == 411
+    assert client.post("/api/items", content=b"{}", headers={"Content-Length": "abc"}).status_code == 411
+    assert client.post("/api/items", content=b" " * 70_000).status_code == 413
+
+
+@pytest.mark.parametrize(
+    "host,ok", [("127.0.0.1:8000", 1), ("localhost:8000", 1), ("[::1]:8000", 1), ("192.168.1.20", 1), ("evil.example", 0), ("", 0)]
+)
+def test_unknown_host_names_are_refused(client, host, ok):
+    assert client.get("/api/inventory", headers={"Host": host}).status_code == (200 if ok else 403)
+
+
+def test_a_locked_database_reports_the_real_error(store, settings):
+    store.conn.execute("PRAGMA busy_timeout = 10")
+    other = sqlite3.connect(settings.db_path, isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    with pytest.raises(sqlite3.OperationalError, match="locked"):
+        store.set_par({"milk": 1})
+    other.close()
+    store.set_par({"milk": 1})
+    assert store.par() == {"milk": 1}

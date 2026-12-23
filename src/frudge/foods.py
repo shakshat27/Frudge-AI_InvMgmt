@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
@@ -15,28 +16,33 @@ STAGES = ("unripe", "ripe", "overripe", "spoiled", "unknown")
 # Share of the default shelf life still left when an item is first seen at this stage.
 # Fruit that keeps ripening after purchase (bananas, mangoes) is usually bought
 # before it's ripe, so "ripe" already means part of its life is used up. Other
-# food is bought ripe; only "overripe" or "spoiled" shortens its life.
-RIPENING_FACTOR = {"unripe": 1.3, "ripe": 0.7, "overripe": 0.25, "spoiled": 0.0, "unknown": 1.0}
+# food is bought ripe; only "overripe" or "spoiled" shortens its life. No factor
+# is above 1: a model calling something "unripe" must not add days.
+RIPENING_FACTOR = {"unripe": 1.0, "ripe": 0.7, "overripe": 0.25, "spoiled": 0.0, "unknown": 1.0}
 STAGE_FACTOR = {"unripe": 1.0, "ripe": 1.0, "overripe": 0.3, "spoiled": 0.0, "unknown": 1.0}
-DEFAULT_SHELF = {"counter": 4, "fridge": 7}
+# Anything not in the table could be leftovers or cut fruit, so assume it keeps no longer than those.
+DEFAULT_SHELF = {"counter": 2, "fridge": 3}
+# Food that belongs in the fridge (counter: null), found on the counter: the usual two-hour rule.
+OUT_OF_FRIDGE_DAYS = 2 / 24
 
 
 @dataclass(frozen=True)
 class Food:
     name: str
     category: str
-    shelf_days: dict[str, int | None]
+    shelf_days: dict[str, float | None]
     known: bool = True
     ripens: bool = False
 
     def stage_factor(self, stage: str) -> float:
         return (RIPENING_FACTOR if self.ripens else STAGE_FACTOR)[stage]
 
-    def shelf_life(self, location: Location) -> int:
+    def shelf_life(self, location: Location) -> float:
+        """Days it keeps in `location`."""
         days = self.shelf_days.get(location)
-        if days is None:  # not normally kept there; fall back to the other place
-            days = next((d for d in self.shelf_days.values() if d is not None), None)
-        return days if days is not None else DEFAULT_SHELF[location]
+        if days is None:
+            return OUT_OF_FRIDGE_DAYS if location == "counter" else DEFAULT_SHELF[location]
+        return days
 
 
 @lru_cache
@@ -52,12 +58,38 @@ def _table() -> tuple[dict[str, Food], dict[str, str]]:
     return foods, aliases
 
 
+# Words that can be dropped without changing how long the food keeps. Anything
+# else stays part of the name: "peanut butter" is not butter, and "boiled egg",
+# "half avocado" or "mashed potato" must not inherit the life of the whole, raw food.
+FILLER = frozenset("a an the some few several dozen big large small medium little fresh organic loose".split())
+# These only drop off when a known food is left: "red apples" are apples, but "orange juice" is not "juice".
+HARMLESS = FILLER | frozenset(
+    "mini ripe unripe overripe raw whole red green yellow orange white brown black purple pink".split()
+)
+PREPARED = frozenset(
+    "cut sliced half halved chopped diced peeled cooked boiled mashed grated shredded minced leftover leftovers "
+    "opened open roasted fried grilled baked".split()
+)
+_CONTAINER = re.compile(
+    r"^(?:\d+ )?(?:carton|bottle|pack|packet|bag|box|bunch|tub|jar|tray|bowl|punnet|dozen|piece|loaf)s? of "
+)
+_IN_CONTAINER = re.compile(r"(?<=\S) (?:bottle|jar|carton|packet|tub)s?$")  # "ketchup bottle"
+
+
+def _clean(text: str) -> str:
+    # Letters and digits of any script (marks too: Hindi vowel signs are marks), spaces and hyphens.
+    kept = "".join(c if c == "-" or unicodedata.category(c)[0] in "LMN" else " " for c in text)
+    return re.sub(r"\s+", " ", kept).strip(" -")
+
+
 def normalize(name: str) -> str:
-    text = name.lower().strip()
-    text = re.sub(r"\([^)]*\)", " ", text)  # "apple (green)" -> "apple"
-    text = re.sub(r"^(?:a|an|the|some|fresh|ripe|whole|half|sliced)\s+", "", text)
-    text = re.sub(r"[^a-z0-9 \-]", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = unicodedata.normalize("NFKC", name).casefold()
+    # "apple (green)" -> "apple", but "apple (sliced)" -> "sliced apple": cut food doesn't keep.
+    prepared = [w for part in re.findall(r"\(([^)]*)\)", text) for w in _clean(part).split() if w in PREPARED]
+    text = _clean(re.sub(r"\([^)]*\)", " ", text))
+    text = _IN_CONTAINER.sub("", _CONTAINER.sub("", text))
+    text = re.sub(r"^\d+ ?x? (?=\S)", "", text)  # "3 bananas", "2x eggs"
+    return " ".join([*prepared, text]).strip()
 
 
 def _singular(word: str) -> str:
@@ -70,17 +102,23 @@ def _singular(word: str) -> str:
 def lookup(name: str) -> Food:
     """Map a free-text item name to a canonical food. Unknown foods keep their normalised name."""
     foods, aliases = _table()
-    text = normalize(name)
-    candidates = [text, _singular(text), " ".join(_singular(w) for w in text.split())]
-    # Also try dropping leading adjectives: "big red apples" -> "red apples" -> "apples".
-    words = text.split()
-    candidates += [" ".join(words[i:]) for i in range(1, len(words))]
-    candidates += [_singular(c) for c in candidates[3:]]
-    for c in candidates:
-        if c in aliases:
-            return foods[aliases[c]]
-    canonical = _singular(text) or "unknown item"
-    return Food(canonical, "other", dict(DEFAULT_SHELF), known=False)
+    words = full = normalize(name).split()
+    # Try the full name first, then without leading harmless words: "big red apples" -> "red apples" -> "apples".
+    while words:
+        text = " ".join(words)
+        for c in (text, _singular(text), " ".join(_singular(w) for w in words)):
+            if c in aliases:
+                return foods[aliases[c]]
+        if len(words) == 1 or words[0] not in HARMLESS:
+            break
+        words = words[1:]
+    while len(full) > 1 and full[0] in FILLER:
+        full = full[1:]
+    canonical = _singular(" ".join(full)) or "unknown item"
+    shelf: dict[str, float | None] = dict(DEFAULT_SHELF)
+    if PREPARED.intersection(full):
+        shelf["counter"] = None
+    return Food(canonical, "other", shelf, known=False)
 
 
 def all_foods() -> list[Food]:

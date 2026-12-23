@@ -69,7 +69,8 @@ class Store:
         self.conn = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
-        self.lock = threading.RLock()
+        self.lock = threading.RLock()  # held for each database step
+        self.scan_lock = threading.Lock()  # held for a whole scan, model call included
 
     def close(self) -> None:
         self.conn.close()
@@ -77,8 +78,8 @@ class Store:
     @contextmanager
     def tx(self):
         with self.lock:
+            self.conn.execute("BEGIN IMMEDIATE")
             try:
-                self.conn.execute("BEGIN IMMEDIATE")
                 yield self.conn
                 self.conn.execute("COMMIT")
             except BaseException:
@@ -195,6 +196,18 @@ class Store:
         with self.lock:
             rows = self.conn.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [dict(r) for r in rows]
+
+    def last_event_id(self) -> int:
+        with self.lock:
+            return self.conn.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
+
+    def edited_since(self, event_id: int, location: str) -> set[str]:
+        """Foods the user changed by hand after the given event."""
+        with self.lock:
+            rows = self.conn.execute(
+                "SELECT DISTINCT key FROM events WHERE id > ? AND kind = 'manual' AND location = ?", (event_id, location)
+            ).fetchall()
+        return {r["key"] for r in rows}
 
     def par(self) -> dict[str, float]:
         with self.lock:

@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from importlib import resources
+from ipaddress import ip_address
 from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
@@ -14,29 +16,49 @@ from pydantic import BaseModel, Field
 
 from . import planner, service
 from .config import Settings
-from .foods import lookup
+from .foods import lookup, normalize
 from .images import MAX_BYTES, MAX_IMAGES
 from .store import Store
 from .vision import VisionError, VisionProvider, make_provider
 
+MAX_JSON = 64 * 1024
 MAX_REQUEST = MAX_IMAGES * MAX_BYTES + 64 * 1024
 
 
 class ItemPatch(BaseModel):
-    quantity: float | None = Field(None, ge=0, le=500)
-    days_left: float | None = Field(None, ge=0, le=365)
+    quantity: float | None = Field(None, ge=0, le=500, allow_inf_nan=False)
+    days_left: float | None = Field(None, ge=0, le=365, allow_inf_nan=False)
+    new_pack: bool = False
     status: str | None = Field(None, pattern="^gone$")
 
 
 class ManualItem(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    quantity: float = Field(gt=0, le=500)
+    quantity: float = Field(gt=0, le=500, allow_inf_nan=False)
     location: str = "fridge"
-    days_left: float | None = Field(None, ge=0, le=365)
+    days_left: float | None = Field(None, ge=0, le=365, allow_inf_nan=False)
 
 
 class ParLevels(BaseModel):
     levels: dict[str, float] = Field(max_length=100)
+
+
+def allowed_host(header: str | None, configured: str) -> bool:
+    """Refuse unknown host names, so a website can't point its own name at this server (DNS rebinding).
+
+    Rebinding needs a name the attacker controls, so plain IP addresses are fine (a phone on the LAN).
+    """
+    try:
+        name = (urlsplit(f"//{header or ''}").hostname or "").rstrip(".")
+    except ValueError:
+        return False
+    if name == "localhost" or name.endswith(".localhost") or name == configured.lower():
+        return True
+    try:
+        ip_address(name)
+    except ValueError:
+        return False
+    return True
 
 
 def create_app(settings: Settings | None = None, provider: VisionProvider | None = None, store: Store | None = None) -> FastAPI:
@@ -54,12 +76,18 @@ def create_app(settings: Settings | None = None, provider: VisionProvider | None
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        # Local tool: refuse state changes driven by other websites (CSRF), and oversize bodies.
+        # Local tool: refuse other websites (CSRF, DNS rebinding) and oversize bodies.
+        if not allowed_host(request.headers.get("host"), settings.host):
+            return JSONResponse({"detail": "Unknown host name. Use the IP address, or set FRUDGE_HOST."}, status_code=403)
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             origin = request.headers.get("origin")
             if origin and urlsplit(origin).netloc != request.headers.get("host"):
                 return JSONResponse({"detail": "Cross-origin requests are not allowed"}, status_code=403)
-            if int(request.headers.get("content-length") or 0) > MAX_REQUEST:
+            # Without a declared length (chunked) the limit couldn't be checked up front.
+            length = request.headers.get("content-length", "")
+            if "transfer-encoding" in request.headers or not (length.isascii() and length.isdigit()):
+                return JSONResponse({"detail": "Content-Length is required"}, status_code=411)
+            if int(length) > (MAX_REQUEST if request.url.path == "/api/scans" else MAX_JSON):
                 return JSONResponse({"detail": "Request too large"}, status_code=413)
         return await call_next(request)
 
@@ -67,16 +95,28 @@ def create_app(settings: Settings | None = None, provider: VisionProvider | None
     async def bad_request(_req, exc: service.BadRequest):
         return JSONResponse({"detail": str(exc)}, status_code=400)
 
+    @app.exception_handler(service.Busy)
+    async def busy(_req, exc: service.Busy):
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_req, exc: RequestValidationError):
+        # Plain text for the UI. The default handler echoes the input, and crashes if that holds a NaN.
+        detail = "; ".join(f"{'.'.join(str(p) for p in e['loc'][1:]) or 'request'}: {e['msg']}" for e in exc.errors())
+        return JSONResponse({"detail": detail[:500]}, status_code=422)
+
     @app.exception_handler(VisionError)
     async def vision_error(_req, exc: VisionError):
         return JSONResponse({"detail": str(exc)}, status_code=502)
 
     @app.get("/api/status")
     def status():
+        # Asks the provider each time: Ollama can be started or stopped while this runs.
+        state = provider.status() if provider else {"ready": False, "reachable": False, "host": None, "problem": provider_error}
         return {
-            "provider": provider.name if provider else None,
-            "model": provider.model if provider else None,
-            "error": provider_error,
+            "provider": provider.name if provider else settings.provider,
+            "model": provider.model if provider else settings.model,
+            **state,
             "grocery_links": bool(settings.grocery_search_url),
         }
 
@@ -118,11 +158,16 @@ def create_app(settings: Settings | None = None, provider: VisionProvider | None
 
     @app.put("/api/par")
     def put_par(body: ParLevels):
-        levels = {}
+        levels: dict[str, float] = {}
         for name, q in body.levels.items():
+            if not normalize(name) or len(name) > 80:
+                raise service.BadRequest(f"{name[:80]!r} is not a usable food name")
             if not 0 < q <= 500:
                 raise service.BadRequest(f"par for {name!r} must be between 0 and 500")
-            levels[lookup(name).name] = q
+            key = lookup(name).name
+            if key in levels:
+                raise service.BadRequest(f"{key} is listed twice")
+            levels[key] = q
         store.set_par(levels)
         return {"levels": store.par()}
 

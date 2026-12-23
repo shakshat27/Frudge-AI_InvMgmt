@@ -1,3 +1,6 @@
+import os
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -7,12 +10,23 @@ from frudge.store import Store
 from frudge.vision import FakeVision
 
 
+@pytest.fixture(autouse=True)
+def isolated(tmp_path, monkeypatch):
+    """No settings from the machine, no .env, and no real HTTP: never a live Ollama."""
+    for var in list(os.environ):
+        if var.startswith(("FRUDGE_", "OLLAMA_")):
+            monkeypatch.delenv(var)
+    monkeypatch.chdir(tmp_path)
+
+    def no_network(*_a, **_k):
+        raise AssertionError("a test tried to use the network")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", no_network)
+
+
 @pytest.fixture
-def settings(tmp_path, monkeypatch):
-    for var in ("FRUDGE_PROVIDER", "GOOGLE_API_KEY", "GEMINI_API_KEY", "FRUDGE_DATA_DIR"):
-        monkeypatch.delenv(var, raising=False)
-    monkeypatch.chdir(tmp_path)  # so a stray .env is never read
-    return Settings(FRUDGE_DATA_DIR=tmp_path / "data")
+def settings(tmp_path):
+    return Settings(FRUDGE_DATA_DIR=tmp_path / "data", FRUDGE_PROVIDER="fake")
 
 
 @pytest.fixture
