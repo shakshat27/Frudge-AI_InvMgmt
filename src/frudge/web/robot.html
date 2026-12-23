@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Frudge kitchen robot</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .stage { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 16px; }
+    @media (max-width: 720px) { .stage { grid-template-columns: 1fr; } .stage .controls { order: -1; } }
+    svg { width: 100%; display: block; }
+    .place rect { fill: #fff; stroke: var(--line); stroke-width: 1.5; }
+    .place .fill { stroke: none; fill: var(--green); }
+    .place text { font-size: 13px; fill: var(--ink); text-anchor: middle; }
+    .place .pct { font-size: 12px; }
+    .place.looking rect.edge { stroke: var(--ink); stroke-width: 3; }
+    .place.empty rect.edge { stroke: var(--red); stroke-width: 3; }
+    .place.hit rect.edge { stroke: var(--green); stroke-width: 4; }
+    .place.pick { cursor: pointer; }
+    .place.pick:hover rect.edge, .place.pick:focus rect.edge { stroke: var(--amber); stroke-width: 3; outline: none; }
+    #bot { transition: transform .7s ease-in-out; }
+    @media (prefers-reduced-motion: reduce) { #bot { transition: none; } }
+    .items { display: flex; flex-wrap: wrap; gap: 6px; }
+    .items .btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    #result { min-height: 72px; }
+    .big { font-size: 22px; margin: 0; }
+    ol { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Kitchen robot</h1>
+      <p class="muted">A simulated robot that remembers where food is and doubts itself when time passes. Hide something and see if it copes. <a href="/">Back to Frudge</a></p>
+    </div>
+    <span id="clock" class="badge ok"></span>
+  </header>
+  <main class="stage">
+    <section class="card">
+      <h2 id="mapTitle">Where the robot thinks it is</h2>
+      <svg id="map" viewBox="0 25 700 470" role="group" aria-label="Kitchen map"></svg>
+    </section>
+    <section class="card controls">
+      <h2>1. Pick an item</h2>
+      <div id="items" class="items"></div>
+      <h2 style="margin-top:18px">2. Do something</h2>
+      <div class="row">
+        <button id="fetch" class="btn primary">Send the robot</button>
+        <button id="hide" class="btn">Hide it somewhere</button>
+        <button id="wait" class="btn">Let 6 hours pass</button>
+      </div>
+      <div class="row"><select id="recipe" aria-label="Recipe"></select><button id="cook" class="btn">Fetch for recipe</button></div>
+      <label><input type="checkbox" id="truth" /> Show where it really is</label>
+      <div id="result" role="status" style="margin-top:14px"><p class="muted">Greener means the robot is more sure.</p></div>
+    </section>
+  </main>
+  <script type="module" src="/static/robot.js"></script>
+</body>
+</html>

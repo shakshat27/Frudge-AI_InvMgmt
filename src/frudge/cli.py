@@ -62,5 +62,13 @@ def run_eval():
     raise typer.Exit(main())
 
 
+@app.command("robot-eval")
+def robot_eval():
+    """Does remembering help? The simulated kitchen robot against simpler ones, in 50 unseen kitchens."""
+    from .robot import main
+
+    raise typer.Exit(main())
+
+
 if __name__ == "__main__":
     app()

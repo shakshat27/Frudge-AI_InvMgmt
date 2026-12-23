@@ -63,6 +63,20 @@ The top of the page shows whether the model is ready, and what to do if it isn't
 
 An item leaves the list only after two scans in a row miss it, because models often overlook things.
 
+## Try the kitchen robot
+
+A simulated robot fetches food from memory while people keep moving things. It needs no AI model. With the app running, open <http://127.0.0.1:8000/robot>:
+
+1. Pick an item and press **Hide it somewhere**, then click a place. The robot isn't told.
+2. Press **Send the robot** and watch it search. Tick **Show where it really is** to follow along.
+3. Press **Let 6 hours pass** and see it become less sure.
+
+To compare it with simpler robots in 50 simulated kitchens (about 10 seconds):
+
+```powershell
+.venv\Scripts\frudge robot-eval
+```
+
 ## Start it again later
 
 Open a terminal in the project folder. Nothing needs installing again.
@@ -104,7 +118,8 @@ Put `.venv\Scripts\` in front of `frudge` commands, for example `.venv\Scripts\f
 | `frudge serve` | start the app (`--port` to change the port) |
 | `frudge demo --fresh` | rebuild the demo data |
 | `frudge eval` | check the inventory logic on simulated scans, offline |
-| `.venv\Scripts\python -m pytest -q` | 195 tests, no model needed |
+| `frudge robot-eval` | compare the kitchen robot's memory with simpler robots, offline |
+| `.venv\Scripts\python -m pytest -q` | 202 tests, no model needed |
 
 ## Settings
 
@@ -126,10 +141,11 @@ Set these as environment variables, or as lines in a `.env` file (gitignored).
 
 - **Not yet run with a real model**, so how well it recognises food is unknown.
 - **The dates are not food-safety advice.** They are cautious defaults for 74 foods, and you can correct any of them.
+- **The kitchen robot is a simulation.** It doesn't use your real inventory, and it hasn't run on a real robot.
 - **Photos stay on this machine** unless you point `OLLAMA_HOST` elsewhere or allow cloud models. Location data is stripped before the model sees them.
 - **Frudge never orders anything.** The shopping list only has search links.
 
-How scans are merged, the eval results and the API: [docs/details.md](docs/details.md).
+What changed recently: [CHANGELOG.md](CHANGELOG.md). How scans are merged, the eval results and the API: [docs/details.md](docs/details.md).
 
 ## Team
 

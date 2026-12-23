@@ -18,6 +18,7 @@ from . import planner, service
 from .config import Settings
 from .foods import lookup, normalize
 from .images import MAX_BYTES, MAX_IMAGES
+from .kitchen import make_router
 from .store import Store
 from .vision import VisionError, VisionProvider, make_provider
 
@@ -183,11 +184,17 @@ def create_app(settings: Settings | None = None, provider: VisionProvider | None
     def get_events(limit: int = 50):
         return {"events": store.events(min(max(limit, 1), 200))}
 
+    app.include_router(make_router())
+
     web = resources.files("frudge").joinpath("web")
     app.mount("/static", StaticFiles(directory=str(web)), name="static")
 
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(str(web.joinpath("index.html")))
+
+    @app.get("/robot", include_in_schema=False)
+    def robot_page():
+        return FileResponse(str(web.joinpath("robot.html")))
 
     return app
